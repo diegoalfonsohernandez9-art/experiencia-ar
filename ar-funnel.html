@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AR Marketing Funnel | Arloopa Style</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;900&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --awareness: #00f5ff;
+    --consideracion: #7b2fff;
+    --conversion: #ff6b35;
+    --fidelizacion: #00e676;
+    --dark: #020b18;
+    --panel: rgba(2, 11, 24, 0.85);
+    --glass: rgba(255,255,255,0.04);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--dark);
+    font-family: 'Exo 2', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    cursor: none;
+  }
+
+  /* ── CURSOR ── */
+  #cursor {
+    position: fixed; width: 20px; height: 20px;
+    border: 2px solid var(--awareness);
+    border-radius: 50%; pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: border-color .2s, transform .15s;
+    box-shadow: 0 0 12px var(--awareness);
+  }
+  #cursor.active { transform: translate(-50%,-50%) scale(1.8); border-color: #fff; }
+
+  /* ── SCAN OVERLAY ── */
+  #scan-screen {
+    position: fixed; inset:0; z-index: 100;
+    background: var(--dark);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 32px;
+  }
+  .scan-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.2rem,3vw,2rem);
+    color: var(--awareness);
+    letter-spacing: .15em;
+    text-align: center;
+    text-shadow: 0 0 30px var(--awareness);
+    animation: pulse-text 2s ease-in-out infinite;
+  }
+  @keyframes pulse-text { 0%,100%{opacity:.7} 50%{opacity:1} }
+
+  .marker-frame {
+    position: relative;
+    width: 200px; height: 200px;
+    border: 2px solid rgba(0,245,255,.3);
+    border-radius: 12px;
+  }
+  .marker-frame::before, .marker-frame::after {
+    content:''; position:absolute;
+    width: 30px; height: 30px;
+    border-color: var(--awareness);
+    border-style: solid;
+  }
+  .marker-frame::before { top:-2px; left:-2px; border-width: 3px 0 0 3px; border-radius: 6px 0 0 0; }
+  .marker-frame::after  { bottom:-2px; right:-2px; border-width: 0 3px 3px 0; border-radius: 0 0 6px 0; }
+  .scan-line {
+    position:absolute; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--awareness), transparent);
+    box-shadow: 0 0 12px var(--awareness);
+    animation: scan-anim 2s ease-in-out infinite;
+    top: 0;
+  }
+  @keyframes scan-anim { 0%{top:0;opacity:0} 20%{opacity:1} 80%{opacity:1} 100%{top:100%;opacity:0} }
+
+  .marker-inner {
+    position:absolute; inset:20px;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4px; opacity: .4;
+  }
+  .marker-inner div {
+    background: var(--awareness);
+    border-radius: 2px;
+  }
+  .marker-inner div:nth-child(1) { opacity:.9; }
+  .marker-inner div:nth-child(3) { grid-column: span 2; opacity:.5; }
+  .marker-inner div:nth-child(4) { opacity:.2; }
+
+  .scan-btn {
+    font-family: 'Orbitron', monospace;
+    font-size: .85rem; letter-spacing: .2em;
+    padding: 14px 40px;
+    background: transparent;
+    border: 1.5px solid var(--awareness);
+    color: var(--awareness);
+    border-radius: 40px;
+    cursor: pointer;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(0,245,255,.2), inset 0 0 20px rgba(0,245,255,.05);
+    transition: all .3s;
+  }
+  .scan-btn:hover {
+    background: rgba(0,245,255,.1);
+    box-shadow: 0 0 40px rgba(0,245,255,.5), inset 0 0 30px rgba(0,245,255,.1);
+    transform: scale(1.04);
+  }
+
+  /* ── MAIN SCENE ── */
+  #scene {
+    position: fixed; inset:0; display:none;
+    perspective: 1200px;
+    overflow: hidden;
+  }
+
+  /* grid floor */
+  .ar-floor {
+    position: absolute;
+    bottom: 0; left:50%; transform: translateX(-50%);
+    width: 900px; height: 400px;
+    transform-origin: bottom center;
+    transform: translateX(-50%) rotateX(75deg);
+    background:
+      linear-gradient(rgba(0,245,255,.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,.07) 1px, transparent 1px);
+    background-size: 50px 50px;
+    border-top: 1px solid rgba(0,245,255,.2);
+    opacity: 0;
+    animation: floor-appear 1s .3s forwards;
+  }
+  @keyframes floor-appear { to { opacity:1; } }
+
+  /* table surface glow */
+  .table-glow {
+    position: absolute;
+    bottom: 18%; left:50%; transform: translateX(-50%);
+    width: 500px; height: 20px;
+    background: radial-gradient(ellipse, rgba(0,245,255,.25), transparent 70%);
+    filter: blur(8px);
+    opacity:0; animation: floor-appear 1s .5s forwards;
+  }
+
+  /* ── FUNNEL CONTAINER ── */
+  #funnel-wrap {
+    position: absolute;
+    bottom: 20%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-200px) scale(.3) rotateX(-60deg);
+    transform-origin: bottom center;
+    width: 380px;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0;
+    opacity: 0;
+    animation: funnel-drop 1.2s cubic-bezier(.22,1.5,.36,1) .8s forwards;
+    filter: drop-shadow(0 30px 60px rgba(0,0,0,.8));
+  }
+  @keyframes funnel-drop {
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1) rotateX(0deg);
+    }
+  }
+
+  /* Each funnel layer */
+  .layer {
+    position: relative;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: filter .3s, transform .25s;
+    transform-origin: center;
+  }
+  .layer:hover { filter: brightness(1.3); transform: scaleX(1.03); }
+  .layer.active { filter: brightness(1.6); }
+  .layer.active .layer-inner { box-shadow: var(--glow) !important; }
+
+  .layer-inner {
+    width: 100%;
+    border-radius: 6px 6px 2px 2px;
+    padding: 18px 24px 14px;
+    display: flex; flex-direction: column;
+    position: relative;
+    border-top: 2px solid var(--lc);
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    transition: box-shadow .3s;
+    clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
+  }
+
+  /* layer widths – funnel shape */
+  .layer:nth-child(1) .layer-inner { clip-path: polygon(0% 0%, 100% 0%, 97% 100%, 3% 100%); }
+  .layer:nth-child(2) .layer-inner { clip-path: polygon(3% 0%, 97% 0%, 94% 100%, 6% 100%); width: 92%; }
+  .layer:nth-child(3) .layer-inner { clip-path: polygon(6% 0%, 94% 0%, 90% 100%, 10% 100%); width: 84%; }
+  .layer:nth-child(4) .layer-inner { clip-path: polygon(10% 0%, 90% 0%, 85% 100%, 15% 100%); width: 74%; border-radius: 4px 4px 30px 30px; }
+
+  /* per-layer colors */
+  .layer-1 { --lc: var(--awareness); --bg1: rgba(0,245,255,.12); --bg2: rgba(0,100,120,.15); --glow: 0 0 40px rgba(0,245,255,.6), 0 0 80px rgba(0,245,255,.3); }
+  .layer-2 { --lc: var(--consideracion); --bg1: rgba(123,47,255,.15); --bg2: rgba(60,0,140,.15); --glow: 0 0 40px rgba(123,47,255,.6), 0 0 80px rgba(123,47,255,.3); }
+  .layer-3 { --lc: var(--conversion); --bg1: rgba(255,107,53,.15); --bg2: rgba(140,40,0,.12); --glow: 0 0 40px rgba(255,107,53,.6), 0 0 80px rgba(255,107,53,.3); }
+  .layer-4 { --lc: var(--fidelizacion); --bg1: rgba(0,230,118,.12); --bg2: rgba(0,100,50,.12); --glow: 0 0 40px rgba(0,230,118,.6), 0 0 80px rgba(0,230,118,.3); }
+
+  .layer-icon { font-size: 1.6rem; margin-bottom: 4px; }
+  .layer-title {
+    font-family: 'Orbitron', monospace;
+    font-size: .75rem; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--lc);
+    text-shadow: 0 0 10px var(--lc);
+  }
+  .layer-metric {
+    font-size: .78rem; color: rgba(255,255,255,.6);
+    margin-top: 2px;
+    transition: color .3s;
+  }
+  .layer.active .layer-metric { color: rgba(255,255,255,.9); }
+
+  /* number counter */
+  .layer-count {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    font-family: 'Orbitron', monospace;
+    font-size: 1.5rem; font-weight: 900;
+    color: var(--lc);
+    text-shadow: 0 0 20px var(--lc);
+    opacity: .8;
+  }
+
+  /* connector lines between layers */
+  .connector {
+    width: 2px; height: 10px;
+    background: linear-gradient(var(--ca), var(--cb));
+    opacity: .5;
+    position: relative;
+  }
+  .connector::before {
+    content:''; position:absolute;
+    top:0;left:-3px; width:8px; height:100%;
+    background: inherit; filter:blur(4px); opacity:.6;
+  }
+
+  /* ── PARTICLE FIELD ── */
+  #particles {
+    position: fixed; inset:0; pointer-events:none; z-index:1;
+  }
+
+  /* ── HUD elements ── */
+  .hud-top {
+    position: fixed; top: 24px; left:50%; transform: translateX(-50%);
+    z-index: 10;
+    font-family: 'Orbitron', monospace; font-size: .65rem;
+    letter-spacing: .25em; color: rgba(0,245,255,.5);
+    display: flex; align-items: center; gap: 12px;
+    opacity: 0; animation: floor-appear 1s 1.8s forwards;
+  }
+  .hud-dot {
+    width:6px; height:6px; border-radius:50%;
+    background: var(--awareness);
+    box-shadow: 0 0 8px var(--awareness);
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  .hud-br {
+    position: fixed; bottom:24px; right: 24px; z-index:10;
+    text-align: right; font-size: .62rem;
+    font-family: 'Orbitron', monospace;
+    letter-spacing: .12em; color: rgba(255,255,255,.2);
+    opacity: 0; animation: floor-appear 1s 2s forwards;
+    line-height: 1.8;
+  }
+
+  /* ── INFO PANEL ── */
+  #info-panel {
+    position: fixed; right: 28px; top: 50%; transform: translateY(-50%);
+    z-index: 20;
+    width: 260px;
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    padding: 22px 20px;
+    backdrop-filter: blur(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s, transform .4s;
+    transform: translateY(-50%) translateX(20px);
+  }
+  #info-panel.visible {
+    opacity: 1; pointer-events: all;
+    transform: translateY(-50%) translateX(0);
+  }
+  .panel-label {
+    font-family: 'Orbitron', monospace;
+    font-size: .6rem; letter-spacing: .2em;
+    text-transform: uppercase; margin-bottom: 12px;
+    color: rgba(255,255,255,.35);
+  }
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem; font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .panel-desc {
+    font-size: .8rem; line-height: 1.6;
+    color: rgba(255,255,255,.6); margin-bottom: 16px;
+  }
+  .panel-bar-wrap { margin-bottom: 14px; }
+  .panel-bar-label {
+    display:flex; justify-content:space-between;
+    font-size: .72rem; color:rgba(255,255,255,.5);
+    margin-bottom: 5px;
+  }
+  .panel-bar-track {
+    height: 6px; background: rgba(255,255,255,.07);
+    border-radius: 10px; overflow: hidden;
+  }
+  .panel-bar-fill {
+    height: 100%; border-radius: 10px;
+    background: var(--pc);
+    box-shadow: 0 0 8px var(--pc);
+    width: 0;
+    transition: width 1s cubic-bezier(.22,1,.36,1);
+  }
+  .panel-stat {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-top: 1px solid rgba(255,255,255,.06);
+  }
+  .panel-stat-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem; font-weight: 900;
+    line-height: 1;
+  }
+  .panel-stat-label { font-size: .72rem; color:rgba(255,255,255,.5); line-height:1.3; }
+  .panel-close {
+    position:absolute; top:12px; right:14px;
+    background:none; border:none; color:rgba(255,255,255,.3);
+    font-size:1.1rem; cursor:pointer; line-height:1;
+    transition: color .2s;
+  }
+  .panel-close:hover { color:#fff; }
+
+  /* ── RIPPLE on click ── */
+  .ripple {
+    position:fixed; border-radius:50%;
+    pointer-events:none; z-index:9998;
+    animation: ripple-out .6s ease-out forwards;
+  }
+  @keyframes ripple-out {
+    from { width:0;height:0; opacity:.8; transform:translate(-50%,-50%); }
+    to   { width:120px;height:120px; opacity:0; transform:translate(-50%,-50%); }
+  }
+
+  /* ── DROP SHADOW BLOOM under funnel ── */
+  .funnel-shadow {
+    position: absolute;
+    bottom: 18%; left:50%; transform: translateX(-50%);
+    width: 300px; height: 30px;
+    background: radial-gradient(ellipse, rgba(0,245,255,.15), transparent 70%);
+    filter: blur(15px);
+    opacity:0; animation: floor-appear 1s 1.8s forwards;
+  }
+
+  /* bounce particles from conversion */
+  .spark {
+    position:fixed; width:4px; height:4px; border-radius:50%;
+    pointer-events:none; z-index:50;
+    animation: spark-fly var(--t) ease-out forwards;
+  }
+  @keyframes spark-fly {
+    from { transform: translate(0,0); opacity:1; }
+    to   { transform: translate(var(--dx), var(--dy)); opacity:0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+
+<!-- SCAN SCREEN -->
+<div id="scan-screen">
+  <div class="scan-title">ESCANEA EL MARCADOR AR</div>
+  <div class="marker-frame">
+    <div class="scan-line"></div>
+    <div class="marker-inner">
+      <div></div><div></div>
+      <div></div>
+      <div></div><div></div>
+    </div>
+  </div>
+  <div style="font-size:.78rem;color:rgba(255,255,255,.3);letter-spacing:.15em;font-family:'Orbitron',monospace;">
+    MARKETING FUNNEL · AR EXPERIENCE
+  </div>
+  <button class="scan-btn" onclick="launchAR()">⬡ ACTIVAR AR</button>
+</div>
+
+<!-- AR SCENE -->
+<div id="scene">
+  <canvas id="particles"></canvas>
+  <div class="ar-floor"></div>
+  <div class="table-glow"></div>
+  <div class="funnel-shadow"></div>
+
+  <div class="hud-top">
+    <div class="hud-dot"></div>
+    AR ACTIVO · FUNNEL 3D · TOCA CADA CAPA
+    <div class="hud-dot"></div>
+  </div>
+  <div class="hud-br">
+    POWERED BY AR ENGINE<br>
+    ARLOOPA STYLE v2.4
+  </div>
+
+  <!-- FUNNEL -->
+  <div id="funnel-wrap">
+
+    <!-- AWARENESS -->
+    <div class="layer layer-1" data-layer="0" onclick="activateLayer(0, event)">
+      <div class="layer-inner">
+        <div class="layer-icon">👁</div>
+        <div class="layer-title">AWARENESS</div>
+        <div class="layer-metric">1,000 impresiones · Top of funnel</div>
+        <div class="layer-count" id="cnt-0">1K</div>
+      </div>
+    </div>
+
+    <div class="connector" style="--ca:var(--awareness);--cb:var(--consideracion)"></div>
+
+    <!-- CONSIDERACIÓN -->
+    <div class="layer layer-2" data-layer="1" onclick="activateLayer(1, event)">
+      <div class="layer-inner">
+        <div class="layer-icon">🔍</div>
+        <div class="layer-title">CONSIDERACIÓN</div>
+        <div class="layer-metric">320 visitantes · Tasa 32%</div>
+        <div class="layer-count" id="cnt-1">320</div>
+      </div>
+    </div>
+
+    <div class="connector" style="--ca:var(--consideracion);--cb:var(--conversion)"></div>
+
+    <!-- CONVERSIÓN -->
+    <div class="layer layer-3" data-layer="2" onclick="activateLayer(2, event)">
+      <div class="layer-inner">
+        <div class="layer-icon">⚡</div>
+        <div class="layer-title">CONVERSIÓN</div>
+        <div class="layer-metric">30 ventas · Tasa 9.4%</div>
+        <div class="layer-count" id="cnt-2">30</div>
+      </div>
+    </div>
+
+    <div class="connector" style="--ca:var(--conversion);--cb:var(--fidelizacion)"></div>
+
+    <!-- FIDELIZACIÓN -->
+    <div class="layer layer-4" data-layer="3" onclick="activateLayer(3, event)">
+      <div class="layer-inner">
+        <div class="layer-icon">💎</div>
+        <div class="layer-title">FIDELIZACIÓN</div>
+        <div class="layer-metric">12 recurrentes · Tasa 40%</div>
+        <div class="layer-count" id="cnt-3">12</div>
+      </div>
+    </div>
+
+  </div><!-- /funnel-wrap -->
+
+  <!-- INFO PANEL -->
+  <div id="info-panel">
+    <button class="panel-close" onclick="closePanel()">✕</button>
+    <div class="panel-label">ETAPA DEL FUNNEL</div>
+    <div class="panel-title" id="p-title">—</div>
+    <div class="panel-desc" id="p-desc">—</div>
+    <div class="panel-bar-wrap">
+      <div class="panel-bar-label">
+        <span>Tasa de conversión</span>
+        <span id="p-rate">—</span>
+      </div>
+      <div class="panel-bar-track">
+        <div class="panel-bar-fill" id="p-bar"></div>
+      </div>
+    </div>
+    <div class="panel-stat">
+      <div class="panel-stat-num" id="p-num" style="color:var(--pc)">—</div>
+      <div class="panel-stat-label" id="p-sub">—</div>
+    </div>
+  </div>
+
+</div><!-- /scene -->
+
+<script>
+/* ── CURSOR ── */
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+});
+document.addEventListener('mousedown', () => cursor.classList.add('active'));
+document.addEventListener('mouseup',   () => cursor.classList.remove('active'));
+
+/* ── PARTICLES ── */
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let W, H, pts = [];
+function resizeCanvas(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function randColor() {
+  const colors = ['rgba(0,245,255,', 'rgba(123,47,255,', 'rgba(255,107,53,', 'rgba(0,230,118,'];
+  return colors[Math.floor(Math.random() * colors.length)];
+}
+
+for(let i=0;i<80;i++) pts.push({
+  x: Math.random()*1920, y: Math.random()*1080,
+  vx: (Math.random()-.5)*.4, vy: (Math.random()-.5)*.4,
+  r: Math.random()*1.5+.3,
+  c: randColor(), a: Math.random()*.5+.1
+});
+
+function drawParticles(){
+  ctx.clearRect(0,0,W,H);
+  pts.forEach(p=>{
+    p.x += p.vx; p.y += p.vy;
+    if(p.x<0) p.x=W; if(p.x>W) p.x=0;
+    if(p.y<0) p.y=H; if(p.y>H) p.y=0;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = p.c + p.a + ')';
+    ctx.fill();
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ── LAYER DATA ── */
+const layerData = [
+  {
+    title: 'AWARENESS',
+    color: 'var(--awareness)',
+    desc: 'Primera exposición a tu marca. Usuarios que vieron un anuncio, post o video por primera vez.',
+    rate: '100%',
+    pct: 100,
+    num: '1,000',
+    sub: 'vistas totales\nen el período'
+  },
+  {
+    title: 'CONSIDERACIÓN',
+    color: 'var(--consideracion)',
+    desc: 'Usuarios que hicieron clic, visitaron la web o interactuaron con el contenido al menos 2 veces.',
+    rate: '32%',
+    pct: 32,
+    num: '320',
+    sub: 'visitantes activos\n(de 1,000 vistas)'
+  },
+  {
+    title: 'CONVERSIÓN',
+    color: 'var(--conversion)',
+    desc: 'Clientes que completaron una compra, registro o acción objetivo. El núcleo del embudo.',
+    rate: '9.4%',
+    pct: 9.4,
+    num: '30',
+    sub: 'ventas cerradas\n(de 320 visitantes)'
+  },
+  {
+    title: 'FIDELIZACIÓN',
+    color: 'var(--fidelizacion)',
+    desc: 'Compradores que volvieron a comprar al menos una vez. Son tu activo más valioso.',
+    rate: '40%',
+    pct: 40,
+    num: '12',
+    sub: 'clientes recurrentes\n(de 30 convertidos)'
+  }
+];
+
+let activeIdx = -1;
+
+function activateLayer(idx, e){
+  // ripple
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  const colors = ['rgba(0,245,255,.4)','rgba(123,47,255,.4)','rgba(255,107,53,.4)','rgba(0,230,118,.4)'];
+  r.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;border:2px solid ${colors[idx]};`;
+  document.body.appendChild(r);
+  setTimeout(()=>r.remove(), 700);
+
+  // sparks on conversion
+  if(idx === 2) spawnSparks(e.clientX, e.clientY);
+
+  document.querySelectorAll('.layer').forEach((l,i)=>{
+    l.classList.toggle('active', i===idx);
+  });
+  activeIdx = idx;
+
+  const d = layerData[idx];
+  const panel = document.getElementById('info-panel');
+  const bar = document.getElementById('p-bar');
+
+  document.getElementById('p-title').textContent = d.title;
+  document.getElementById('p-title').style.color = d.color;
+  document.getElementById('p-desc').textContent = d.desc;
+  document.getElementById('p-rate').textContent = d.rate;
+  document.getElementById('p-num').textContent = d.num;
+  document.getElementById('p-num').style.color = d.color;
+  document.getElementById('p-sub').textContent = d.sub;
+  bar.style.setProperty('--pc', d.color);
+  bar.style.background = d.color;
+  bar.style.boxShadow = `0 0 8px ${d.color}`;
+
+  panel.classList.add('visible');
+  // animate bar
+  bar.style.width = '0';
+  setTimeout(() => bar.style.width = d.pct + '%', 50);
+
+  // pulse funnel layer
+  const layerEl = document.querySelectorAll('.layer')[idx];
+  layerEl.style.transform = 'scaleX(1.05)';
+  setTimeout(() => layerEl.style.transform = '', 300);
+}
+
+function closePanel(){
+  document.getElementById('info-panel').classList.remove('visible');
+  document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+  activeIdx = -1;
+}
+
+function spawnSparks(cx, cy){
+  for(let i=0;i<16;i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const angle = (Math.PI*2/16)*i;
+    const dist = 60 + Math.random()*80;
+    s.style.cssText = `
+      left:${cx}px; top:${cy}px;
+      background: var(--conversion);
+      box-shadow: 0 0 6px var(--conversion);
+      --dx: ${Math.cos(angle)*dist}px;
+      --dy: ${Math.sin(angle)*dist - 40}px;
+      --t: ${.4 + Math.random()*.5}s;
+    `;
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 900);
+  }
+}
+
+/* ── LAUNCH AR ── */
+function launchAR(){
+  const scan = document.getElementById('scan-screen');
+  const scene = document.getElementById('scene');
+
+  // fake scan flash
+  scan.style.transition = 'opacity .4s';
+  scan.style.opacity = '0';
+  setTimeout(()=>{
+    scan.style.display = 'none';
+    scene.style.display = 'block';
+  }, 400);
+
+  // auto-highlight layers in sequence
+  setTimeout(() => flashSequence(), 2200);
+}
+
+let seqRunning = false;
+function flashSequence(){
+  if(seqRunning) return;
+  seqRunning = true;
+  const layers = document.querySelectorAll('.layer');
+  layers.forEach((l,i)=>{
+    setTimeout(()=>{
+      layers.forEach(x=>x.classList.remove('active'));
+      l.classList.add('active');
+      if(i === layers.length-1){
+        setTimeout(()=>{ l.classList.remove('active'); seqRunning=false; }, 600);
+      }
+    }, i*500);
+  });
+}
+
+/* ── FLOATING ANIMATION on funnel ── */
+setInterval(()=>{
+  const fw = document.getElementById('funnel-wrap');
+  if(fw) {
+    const t = Date.now()/1000;
+    fw.style.marginBottom = (Math.sin(t*.8)*5) + 'px';
+  }
+}, 30);
+
+/* ── KEYBOARD ── */
+document.addEventListener('keydown', e => {
+  if(e.key >= '1' && e.key <= '4') activateLayer(+e.key-1, {clientX: window.innerWidth/2, clientY: window.innerHeight/2});
+  if(e.key === 'Escape') closePanel();
+});
+</script>
+</body>
+</html>
