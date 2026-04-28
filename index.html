@@ -3,18 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AR Marketing Funnel | Arloopa Style</title>
+<title>VR Marketing Funnel | Meta Quest Experience</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/aframe/1.5.0/aframe.min.js"></script>
+
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;900&family=Orbitron:wght@400;700;900&display=swap');
 
   :root {
-    --awareness: #00f5ff;
-    --consideracion: #7b2fff;
-    --conversion: #ff6b35;
+    --awareness:    #00f5ff;
+    --consideracion:#7b2fff;
+    --conversion:   #ff6b35;
     --fidelizacion: #00e676;
     --dark: #020b18;
-    --panel: rgba(2, 11, 24, 0.85);
-    --glass: rgba(255,255,255,0.04);
+    --panel: rgba(2, 11, 24, 0.92);
   }
 
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -23,578 +25,391 @@
     background: var(--dark);
     font-family: 'Exo 2', sans-serif;
     overflow: hidden;
-    height: 100vh;
-    width: 100vw;
-    cursor: none;
+    height: 100vh; width: 100vw;
   }
 
-  /* ── CURSOR ── */
-  #cursor {
-    position: fixed; width: 20px; height: 20px;
-    border: 2px solid var(--awareness);
-    border-radius: 50%; pointer-events: none; z-index: 9999;
-    transform: translate(-50%,-50%);
-    transition: border-color .2s, transform .15s;
-    box-shadow: 0 0 12px var(--awareness);
-  }
-  #cursor.active { transform: translate(-50%,-50%) scale(1.8); border-color: #fff; }
-
-  /* ── SCAN OVERLAY ── */
-  #scan-screen {
-    position: fixed; inset:0; z-index: 100;
-    background: var(--dark);
+  /* ── PANTALLA DE ENTRADA ── */
+  #entry-screen {
+    position: fixed; inset:0; z-index: 200;
+    background: radial-gradient(ellipse at 50% 40%, #0a1a2e 0%, #020b18 70%);
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    gap: 32px;
+    gap: 28px;
   }
-  .scan-title {
+
+  .entry-logo {
     font-family: 'Orbitron', monospace;
-    font-size: clamp(1.2rem,3vw,2rem);
-    color: var(--awareness);
-    letter-spacing: .15em;
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    letter-spacing: .3em;
+    color: rgba(0,245,255,.4);
+    text-transform: uppercase;
+  }
+
+  .entry-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 4vw, 2.8rem);
+    color: #fff;
     text-align: center;
-    text-shadow: 0 0 30px var(--awareness);
-    animation: pulse-text 2s ease-in-out infinite;
+    line-height: 1.2;
+    text-shadow: 0 0 60px rgba(0,245,255,.4);
   }
-  @keyframes pulse-text { 0%,100%{opacity:.7} 50%{opacity:1} }
+  .entry-title span { color: var(--awareness); }
 
-  .marker-frame {
+  .entry-sub {
+    font-size: .85rem; letter-spacing: .12em;
+    color: rgba(255,255,255,.4); text-align: center;
+    max-width: 480px; line-height: 1.8;
+  }
+
+  .headset-wrap {
     position: relative;
-    width: 200px; height: 200px;
-    border: 2px solid rgba(0,245,255,.3);
-    border-radius: 12px;
+    width: 140px; height: 80px;
+    margin: 8px 0;
   }
-  .marker-frame::before, .marker-frame::after {
-    content:''; position:absolute;
-    width: 30px; height: 30px;
-    border-color: var(--awareness);
-    border-style: solid;
+  .headset-glow {
+    position: absolute; inset: -30px;
+    background: radial-gradient(ellipse, rgba(0,245,255,.15), transparent 70%);
+    animation: hglow 2.5s ease-in-out infinite;
   }
-  .marker-frame::before { top:-2px; left:-2px; border-width: 3px 0 0 3px; border-radius: 6px 0 0 0; }
-  .marker-frame::after  { bottom:-2px; right:-2px; border-width: 0 3px 3px 0; border-radius: 0 0 6px 0; }
-  .scan-line {
-    position:absolute; left:0; right:0; height:2px;
-    background: linear-gradient(90deg, transparent, var(--awareness), transparent);
-    box-shadow: 0 0 12px var(--awareness);
-    animation: scan-anim 2s ease-in-out infinite;
-    top: 0;
-  }
-  @keyframes scan-anim { 0%{top:0;opacity:0} 20%{opacity:1} 80%{opacity:1} 100%{top:100%;opacity:0} }
+  @keyframes hglow { 0%,100%{opacity:.5} 50%{opacity:1} }
+  .headset-svg { position: relative; z-index:1; }
 
-  .marker-inner {
-    position:absolute; inset:20px;
-    display: grid; grid-template-columns: 1fr 1fr;
-    gap: 4px; opacity: .4;
-  }
-  .marker-inner div {
-    background: var(--awareness);
-    border-radius: 2px;
-  }
-  .marker-inner div:nth-child(1) { opacity:.9; }
-  .marker-inner div:nth-child(3) { grid-column: span 2; opacity:.5; }
-  .marker-inner div:nth-child(4) { opacity:.2; }
+  .btn-group { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
 
-  .scan-btn {
+  .btn-vr {
     font-family: 'Orbitron', monospace;
-    font-size: .85rem; letter-spacing: .2em;
-    padding: 14px 40px;
+    font-size: .82rem; letter-spacing: .18em;
+    padding: 14px 36px;
     background: transparent;
     border: 1.5px solid var(--awareness);
     color: var(--awareness);
-    border-radius: 40px;
-    cursor: pointer;
+    border-radius: 40px; cursor: pointer;
     text-transform: uppercase;
-    box-shadow: 0 0 20px rgba(0,245,255,.2), inset 0 0 20px rgba(0,245,255,.05);
+    box-shadow: 0 0 24px rgba(0,245,255,.2), inset 0 0 24px rgba(0,245,255,.05);
     transition: all .3s;
   }
-  .scan-btn:hover {
+  .btn-vr:hover {
     background: rgba(0,245,255,.1);
-    box-shadow: 0 0 40px rgba(0,245,255,.5), inset 0 0 30px rgba(0,245,255,.1);
+    box-shadow: 0 0 50px rgba(0,245,255,.5);
     transform: scale(1.04);
   }
-
-  /* ── MAIN SCENE ── */
-  #scene {
-    position: fixed; inset:0; display:none;
-    perspective: 1200px;
-    overflow: hidden;
+  .btn-vr.secondary {
+    border-color: rgba(255,255,255,.2);
+    color: rgba(255,255,255,.5);
+    box-shadow: none;
+    font-size: .75rem;
+  }
+  .btn-vr.secondary:hover {
+    border-color: rgba(255,255,255,.5);
+    color: #fff;
+    background: rgba(255,255,255,.05);
+    box-shadow: none;
   }
 
-  /* grid floor */
-  .ar-floor {
+  .compat-badges {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  }
+  .badge {
+    font-size: .65rem; font-family: 'Orbitron', monospace;
+    letter-spacing: .12em; padding: 5px 14px;
+    border-radius: 20px; border: 1px solid rgba(0,245,255,.25);
+    color: rgba(0,245,255,.6);
+    background: rgba(0,245,255,.05);
+  }
+
+  .controller-hint {
+    font-size: .72rem; color: rgba(255,255,255,.3);
+    letter-spacing: .1em; text-align: center;
+    border-top: 1px solid rgba(255,255,255,.06);
+    padding-top: 16px;
+    max-width: 400px; line-height: 2;
+  }
+  .controller-hint strong { color: rgba(0,245,255,.6); }
+
+  /* ── OVERLAY 2D HUD ── */
+  #overlay-2d {
+    position: fixed; inset:0; z-index: 10;
+    pointer-events: none;
+    display: none;
+  }
+
+  .hud-tl, .hud-tr, .hud-bl, .hud-br {
     position: absolute;
-    bottom: 0; left:50%; transform: translateX(-50%);
-    width: 900px; height: 400px;
-    transform-origin: bottom center;
-    transform: translateX(-50%) rotateX(75deg);
-    background:
-      linear-gradient(rgba(0,245,255,.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,245,255,.07) 1px, transparent 1px);
-    background-size: 50px 50px;
-    border-top: 1px solid rgba(0,245,255,.2);
-    opacity: 0;
-    animation: floor-appear 1s .3s forwards;
+    font-family: 'Orbitron', monospace; font-size: .6rem;
+    letter-spacing: .2em; color: rgba(0,245,255,.4);
+    animation: fadein-hud 1s 1.5s both;
   }
-  @keyframes floor-appear { to { opacity:1; } }
-
-  /* table surface glow */
-  .table-glow {
-    position: absolute;
-    bottom: 18%; left:50%; transform: translateX(-50%);
-    width: 500px; height: 20px;
-    background: radial-gradient(ellipse, rgba(0,245,255,.25), transparent 70%);
-    filter: blur(8px);
-    opacity:0; animation: floor-appear 1s .5s forwards;
-  }
-
-  /* ── FUNNEL CONTAINER ── */
-  #funnel-wrap {
-    position: absolute;
-    bottom: 20%;
-    left: 50%;
-    transform: translateX(-50%) translateY(-200px) scale(.3) rotateX(-60deg);
-    transform-origin: bottom center;
-    width: 380px;
-    display: flex; flex-direction: column; align-items: center;
-    gap: 0;
-    opacity: 0;
-    animation: funnel-drop 1.2s cubic-bezier(.22,1.5,.36,1) .8s forwards;
-    filter: drop-shadow(0 30px 60px rgba(0,0,0,.8));
-  }
-  @keyframes funnel-drop {
-    to {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0) scale(1) rotateX(0deg);
-    }
-  }
-
-  /* Each funnel layer */
-  .layer {
-    position: relative;
-    width: 100%;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-    transition: filter .3s, transform .25s;
-    transform-origin: center;
-  }
-  .layer:hover { filter: brightness(1.3); transform: scaleX(1.03); }
-  .layer.active { filter: brightness(1.6); }
-  .layer.active .layer-inner { box-shadow: var(--glow) !important; }
-
-  .layer-inner {
-    width: 100%;
-    border-radius: 6px 6px 2px 2px;
-    padding: 18px 24px 14px;
-    display: flex; flex-direction: column;
-    position: relative;
-    border-top: 2px solid var(--lc);
-    background: linear-gradient(135deg, var(--bg1), var(--bg2));
-    transition: box-shadow .3s;
-    clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
-  }
-
-  /* layer widths – funnel shape */
-  .layer:nth-child(1) .layer-inner { clip-path: polygon(0% 0%, 100% 0%, 97% 100%, 3% 100%); }
-  .layer:nth-child(2) .layer-inner { clip-path: polygon(3% 0%, 97% 0%, 94% 100%, 6% 100%); width: 92%; }
-  .layer:nth-child(3) .layer-inner { clip-path: polygon(6% 0%, 94% 0%, 90% 100%, 10% 100%); width: 84%; }
-  .layer:nth-child(4) .layer-inner { clip-path: polygon(10% 0%, 90% 0%, 85% 100%, 15% 100%); width: 74%; border-radius: 4px 4px 30px 30px; }
-
-  /* per-layer colors */
-  .layer-1 { --lc: var(--awareness); --bg1: rgba(0,245,255,.12); --bg2: rgba(0,100,120,.15); --glow: 0 0 40px rgba(0,245,255,.6), 0 0 80px rgba(0,245,255,.3); }
-  .layer-2 { --lc: var(--consideracion); --bg1: rgba(123,47,255,.15); --bg2: rgba(60,0,140,.15); --glow: 0 0 40px rgba(123,47,255,.6), 0 0 80px rgba(123,47,255,.3); }
-  .layer-3 { --lc: var(--conversion); --bg1: rgba(255,107,53,.15); --bg2: rgba(140,40,0,.12); --glow: 0 0 40px rgba(255,107,53,.6), 0 0 80px rgba(255,107,53,.3); }
-  .layer-4 { --lc: var(--fidelizacion); --bg1: rgba(0,230,118,.12); --bg2: rgba(0,100,50,.12); --glow: 0 0 40px rgba(0,230,118,.6), 0 0 80px rgba(0,230,118,.3); }
-
-  .layer-icon { font-size: 1.6rem; margin-bottom: 4px; }
-  .layer-title {
-    font-family: 'Orbitron', monospace;
-    font-size: .75rem; letter-spacing: .18em;
-    text-transform: uppercase; color: var(--lc);
-    text-shadow: 0 0 10px var(--lc);
-  }
-  .layer-metric {
-    font-size: .78rem; color: rgba(255,255,255,.6);
-    margin-top: 2px;
-    transition: color .3s;
-  }
-  .layer.active .layer-metric { color: rgba(255,255,255,.9); }
-
-  /* number counter */
-  .layer-count {
-    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
-    font-family: 'Orbitron', monospace;
-    font-size: 1.5rem; font-weight: 900;
-    color: var(--lc);
-    text-shadow: 0 0 20px var(--lc);
-    opacity: .8;
-  }
-
-  /* connector lines between layers */
-  .connector {
-    width: 2px; height: 10px;
-    background: linear-gradient(var(--ca), var(--cb));
-    opacity: .5;
-    position: relative;
-  }
-  .connector::before {
-    content:''; position:absolute;
-    top:0;left:-3px; width:8px; height:100%;
-    background: inherit; filter:blur(4px); opacity:.6;
-  }
-
-  /* ── PARTICLE FIELD ── */
-  #particles {
-    position: fixed; inset:0; pointer-events:none; z-index:1;
-  }
-
-  /* ── HUD elements ── */
-  .hud-top {
-    position: fixed; top: 24px; left:50%; transform: translateX(-50%);
-    z-index: 10;
-    font-family: 'Orbitron', monospace; font-size: .65rem;
-    letter-spacing: .25em; color: rgba(0,245,255,.5);
-    display: flex; align-items: center; gap: 12px;
-    opacity: 0; animation: floor-appear 1s 1.8s forwards;
-  }
+  @keyframes fadein-hud { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:none} }
+  .hud-tl { top:20px; left:24px; }
+  .hud-tr { top:20px; right:24px; text-align:right; }
+  .hud-bl { bottom:20px; left:24px; }
+  .hud-br { bottom:20px; right:24px; text-align:right; }
   .hud-dot {
-    width:6px; height:6px; border-radius:50%;
-    background: var(--awareness);
-    box-shadow: 0 0 8px var(--awareness);
-    animation: blink 1.5s ease-in-out infinite;
+    display:inline-block; width:6px; height:6px; border-radius:50%;
+    background: var(--awareness); box-shadow:0 0 8px var(--awareness);
+    animation: blink 1.5s infinite; vertical-align:middle; margin-right:6px;
   }
   @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
 
-  .hud-br {
-    position: fixed; bottom:24px; right: 24px; z-index:10;
-    text-align: right; font-size: .62rem;
-    font-family: 'Orbitron', monospace;
-    letter-spacing: .12em; color: rgba(255,255,255,.2);
-    opacity: 0; animation: floor-appear 1s 2s forwards;
-    line-height: 1.8;
-  }
-
-  /* ── INFO PANEL ── */
   #info-panel {
-    position: fixed; right: 28px; top: 50%; transform: translateY(-50%);
-    z-index: 20;
-    width: 260px;
+    position: fixed; right: 28px; top: 50%; transform: translateY(-50%) translateX(20px);
+    z-index: 20; width: 270px;
     background: var(--panel);
     border: 1px solid rgba(255,255,255,.08);
-    border-radius: 16px;
-    padding: 22px 20px;
-    backdrop-filter: blur(20px);
-    opacity: 0;
-    pointer-events: none;
+    border-radius: 16px; padding: 22px 20px;
+    backdrop-filter: blur(24px);
+    opacity: 0; pointer-events: none;
     transition: opacity .4s, transform .4s;
-    transform: translateY(-50%) translateX(20px);
+    display: none;
   }
   #info-panel.visible {
     opacity: 1; pointer-events: all;
     transform: translateY(-50%) translateX(0);
   }
   .panel-label {
-    font-family: 'Orbitron', monospace;
-    font-size: .6rem; letter-spacing: .2em;
-    text-transform: uppercase; margin-bottom: 12px;
-    color: rgba(255,255,255,.35);
+    font-family: 'Orbitron', monospace; font-size: .58rem;
+    letter-spacing: .2em; text-transform: uppercase;
+    margin-bottom: 10px; color: rgba(255,255,255,.35);
   }
   .panel-title {
-    font-family: 'Orbitron', monospace;
-    font-size: 1rem; font-weight: 700;
-    margin-bottom: 6px;
+    font-family: 'Orbitron', monospace; font-size: 1rem;
+    font-weight: 700; margin-bottom: 6px;
   }
-  .panel-desc {
-    font-size: .8rem; line-height: 1.6;
-    color: rgba(255,255,255,.6); margin-bottom: 16px;
-  }
+  .panel-desc { font-size: .78rem; line-height: 1.6; color: rgba(255,255,255,.6); margin-bottom: 14px; }
   .panel-bar-wrap { margin-bottom: 14px; }
   .panel-bar-label {
     display:flex; justify-content:space-between;
-    font-size: .72rem; color:rgba(255,255,255,.5);
-    margin-bottom: 5px;
+    font-size:.7rem; color:rgba(255,255,255,.5); margin-bottom:5px;
   }
-  .panel-bar-track {
-    height: 6px; background: rgba(255,255,255,.07);
-    border-radius: 10px; overflow: hidden;
-  }
+  .panel-bar-track { height:6px; background:rgba(255,255,255,.07); border-radius:10px; overflow:hidden; }
   .panel-bar-fill {
-    height: 100%; border-radius: 10px;
-    background: var(--pc);
-    box-shadow: 0 0 8px var(--pc);
-    width: 0;
+    height:100%; border-radius:10px; width:0;
     transition: width 1s cubic-bezier(.22,1,.36,1);
   }
-  .panel-stat {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 0; border-top: 1px solid rgba(255,255,255,.06);
-  }
-  .panel-stat-num {
-    font-family: 'Orbitron', monospace;
-    font-size: 1.4rem; font-weight: 900;
-    line-height: 1;
-  }
-  .panel-stat-label { font-size: .72rem; color:rgba(255,255,255,.5); line-height:1.3; }
+  .panel-stat { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid rgba(255,255,255,.06); }
+  .panel-stat-num { font-family:'Orbitron',monospace; font-size:1.4rem; font-weight:900; line-height:1; }
+  .panel-stat-label { font-size:.7rem; color:rgba(255,255,255,.5); line-height:1.3; }
   .panel-close {
     position:absolute; top:12px; right:14px;
     background:none; border:none; color:rgba(255,255,255,.3);
-    font-size:1.1rem; cursor:pointer; line-height:1;
-    transition: color .2s;
+    font-size:1.1rem; cursor:pointer; pointer-events:all;
   }
   .panel-close:hover { color:#fff; }
 
-  /* ── RIPPLE on click ── */
-  .ripple {
-    position:fixed; border-radius:50%;
-    pointer-events:none; z-index:9998;
-    animation: ripple-out .6s ease-out forwards;
-  }
-  @keyframes ripple-out {
-    from { width:0;height:0; opacity:.8; transform:translate(-50%,-50%); }
-    to   { width:120px;height:120px; opacity:0; transform:translate(-50%,-50%); }
+  #vr-hint {
+    position: fixed; bottom: 80px; left:50%; transform: translateX(-50%);
+    font-family: 'Orbitron', monospace; font-size: .72rem;
+    letter-spacing: .18em; color: rgba(255,255,255,.35);
+    text-align: center; pointer-events:none;
+    animation: fadein-hud 1s 2s both;
+    display: none;
   }
 
-  /* ── DROP SHADOW BLOOM under funnel ── */
-  .funnel-shadow {
-    position: absolute;
-    bottom: 18%; left:50%; transform: translateX(-50%);
-    width: 300px; height: 30px;
-    background: radial-gradient(ellipse, rgba(0,245,255,.15), transparent 70%);
-    filter: blur(15px);
-    opacity:0; animation: floor-appear 1s 1.8s forwards;
+  #cursor {
+    position:fixed; width:20px; height:20px;
+    border:2px solid var(--awareness); border-radius:50%;
+    pointer-events:none; z-index:9999;
+    transform:translate(-50%,-50%);
+    transition:border-color .2s, transform .15s;
+    box-shadow: 0 0 12px var(--awareness);
+    display:none;
   }
+  #cursor.active { transform:translate(-50%,-50%) scale(1.8); }
 
-  /* bounce particles from conversion */
-  .spark {
-    position:fixed; width:4px; height:4px; border-radius:50%;
-    pointer-events:none; z-index:50;
-    animation: spark-fly var(--t) ease-out forwards;
-  }
-  @keyframes spark-fly {
-    from { transform: translate(0,0); opacity:1; }
-    to   { transform: translate(var(--dx), var(--dy)); opacity:0; }
-  }
+  a-scene { display: none; }
 </style>
 </head>
 <body>
 
 <div id="cursor"></div>
 
-<!-- SCAN SCREEN -->
-<div id="scan-screen">
-  <div class="scan-title">ESCANEA EL MARCADOR AR</div>
-  <div class="marker-frame">
-    <div class="scan-line"></div>
-    <div class="marker-inner">
-      <div></div><div></div>
-      <div></div>
-      <div></div><div></div>
-    </div>
+<div id="entry-screen">
+  <div class="entry-logo">⬡ Meta Quest Experience</div>
+
+  <div class="headset-wrap">
+    <div class="headset-glow"></div>
+    <svg class="headset-svg" width="140" height="80" viewBox="0 0 140 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="20" width="120" height="48" rx="14" fill="rgba(0,245,255,0.06)" stroke="rgba(0,245,255,0.5)" stroke-width="1.5"/>
+      <ellipse cx="46" cy="44" rx="22" ry="18" fill="rgba(0,245,255,0.08)" stroke="rgba(0,245,255,0.7)" stroke-width="1.5"/>
+      <ellipse cx="94" cy="44" rx="22" ry="18" fill="rgba(0,245,255,0.08)" stroke="rgba(0,245,255,0.7)" stroke-width="1.5"/>
+      <circle cx="70" cy="22" r="2" fill="#00f5ff" opacity="0.8">
+        <animate attributeName="opacity" values="0.8;0.2;0.8" dur="2s" repeatCount="indefinite"/>
+      </circle>
+    </svg>
   </div>
-  <div style="font-size:.78rem;color:rgba(255,255,255,.3);letter-spacing:.15em;font-family:'Orbitron',monospace;">
-    MARKETING FUNNEL · AR EXPERIENCE
+
+  <div class="entry-title">Marketing Funnel<br><span>en Realidad Virtual</span></div>
+
+  <div class="entry-sub">
+    Explora el embudo de marketing en un espacio 3D inmersivo.<br>
+    Navega por cada etapa con los controladores o el ratón.
   </div>
-  <button class="scan-btn" onclick="launchAR()">⬡ ACTIVAR AR</button>
+
+  <div class="compat-badges">
+    <span class="badge">META QUEST 2/3/PRO</span>
+    <span class="badge">WEBXR</span>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn-vr" id="btn-enter-vr" onclick="enterVR()">⬡ ENTRAR EN VR</button>
+    <button class="btn-vr secondary" onclick="enterDesktop()">🖥 MODO ESCRITORIO</button>
+  </div>
+
+  <div class="controller-hint">
+    <strong>CONTROLADORES</strong> · Apunta con el rayo y presiona el gatillo<br>
+    <strong>TECLADO</strong> · Teclas 1–4 para seleccionar capas · ESC cerrar panel
+  </div>
 </div>
 
-<!-- AR SCENE -->
-<div id="scene">
-  <canvas id="particles"></canvas>
-  <div class="ar-floor"></div>
-  <div class="table-glow"></div>
-  <div class="funnel-shadow"></div>
+<a-scene id="vr-scene"
+  vr-mode-ui="enabled: true; enterVRButton: #aframe-vr-btn"
+  renderer="antialias: true; colorManagement: true"
+  background="color: #020b18"
+  fog="type: exponential; color: #020b18; density: 0.04">
 
-  <div class="hud-top">
-    <div class="hud-dot"></div>
-    AR ACTIVO · FUNNEL 3D · TOCA CADA CAPA
-    <div class="hud-dot"></div>
-  </div>
-  <div class="hud-br">
-    POWERED BY AR ENGINE<br>
-    ARLOOPA STYLE v2.4
-  </div>
+  <a-assets>
+    <a-mixin id="glow-mat" material="shader: flat; transparent: true; opacity: 0.85"></a-mixin>
+  </a-assets>
 
-  <!-- FUNNEL -->
-  <div id="funnel-wrap">
+  <a-entity id="rig" position="0 1.6 4">
+    <a-camera id="cam" look-controls="pointerLockEnabled: false" wasd-controls="enabled: true; acceleration: 20">
+      <a-entity cursor="fuse: false; rayOrigin: mouse"
+                raycaster="objects: .clickable; far: 30"
+                position="0 0 -1"
+                geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.016"
+                material="color: #00f5ff; shader: flat; opacity: 0.7">
+      </a-entity>
+    </a-camera>
+    <a-entity id="left-ctrl" oculus-touch-controls="hand: left" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+    <a-entity id="right-ctrl" oculus-touch-controls="hand: right" laser-controls="hand: right" raycaster="objects: .clickable; far: 30"></a-entity>
+  </a-entity>
 
-    <!-- AWARENESS -->
-    <div class="layer layer-1" data-layer="0" onclick="activateLayer(0, event)">
-      <div class="layer-inner">
-        <div class="layer-icon">👁</div>
-        <div class="layer-title">AWARENESS</div>
-        <div class="layer-metric">1,000 impresiones · Top of funnel</div>
-        <div class="layer-count" id="cnt-0">1K</div>
-      </div>
-    </div>
+  <a-plane position="0 0 0" rotation="-90 0 0" width="60" height="60" material="color: #020b18; shader: flat"></a-plane>
+  <a-sky color="#020b18"></a-sky>
+  <a-entity id="stars"></a-entity>
 
-    <div class="connector" style="--ca:var(--awareness);--cb:var(--consideracion)"></div>
+  <a-light type="ambient" color="#112233" intensity="0.6"></a-light>
+  <a-light type="point" position="0 8 0" color="#00f5ff" intensity="0.5"></a-light>
 
-    <!-- CONSIDERACIÓN -->
-    <div class="layer layer-2" data-layer="1" onclick="activateLayer(1, event)">
-      <div class="layer-inner">
-        <div class="layer-icon">🔍</div>
-        <div class="layer-title">CONSIDERACIÓN</div>
-        <div class="layer-metric">320 visitantes · Tasa 32%</div>
-        <div class="layer-count" id="cnt-1">320</div>
-      </div>
-    </div>
+  <a-entity id="layer-0-group" class="clickable funnel-layer" data-idx="0" position="0 4.2 0"
+    animation__float="property: position; to: 0 4.5 0; dur: 3000; easing: easeInOutSine; loop: true; dir: alternate">
+    <a-cylinder height="0.55" radius-top="1.8" radius-bottom="1.6" material="color: #003344; opacity: 0.85; transparent: true; shader: flat; side: double" class="clickable" data-idx="0"></a-cylinder>
+    <a-torus position="0 0.27 0" rotation="-90 0 0" radius="1.8" radius-tubular="0.025" material="color: #00f5ff; shader: flat"></a-torus>
+    <a-text value="EYE AWARENESS" align="center" color="#00f5ff" position="0 0.15 1.65" width="3"></a-text>
+  </a-entity>
 
-    <div class="connector" style="--ca:var(--consideracion);--cb:var(--conversion)"></div>
+  <a-entity id="layer-1-group" class="clickable funnel-layer" data-idx="1" position="0 3.0 0"
+    animation__float="property: position; to: 0 3.3 0; dur: 3200; easing: easeInOutSine; loop: true; dir: alternate">
+    <a-cylinder height="0.55" radius-top="1.55" radius-bottom="1.35" material="color: #1a0044; opacity: 0.85; transparent: true; shader: flat; side: double" class="clickable" data-idx="1"></a-cylinder>
+    <a-torus position="0 0.27 0" rotation="-90 0 0" radius="1.55" radius-tubular="0.022" material="color: #7b2fff; shader: flat"></a-torus>
+    <a-text value="SEARCH CONSIDERACION" align="center" color="#7b2fff" position="0 0.15 1.45" width="3"></a-text>
+  </a-entity>
 
-    <!-- CONVERSIÓN -->
-    <div class="layer layer-3" data-layer="2" onclick="activateLayer(2, event)">
-      <div class="layer-inner">
-        <div class="layer-icon">⚡</div>
-        <div class="layer-title">CONVERSIÓN</div>
-        <div class="layer-metric">30 ventas · Tasa 9.4%</div>
-        <div class="layer-count" id="cnt-2">30</div>
-      </div>
-    </div>
+  <a-entity id="layer-2-group" class="clickable funnel-layer" data-idx="2" position="0 1.8 0"
+    animation__float="property: position; to: 0 2.1 0; dur: 2800; easing: easeInOutSine; loop: true; dir: alternate">
+    <a-cylinder height="0.55" radius-top="1.25" radius-bottom="1.05" material="color: #2a1000; opacity: 0.85; transparent: true; shader: flat; side: double" class="clickable" data-idx="2"></a-cylinder>
+    <a-torus position="0 0.27 0" rotation="-90 0 0" radius="1.25" radius-tubular="0.022" material="color: #ff6b35; shader: flat"></a-torus>
+    <a-text value="BOLT CONVERSION" align="center" color="#ff6b35" position="0 0.15 1.18" width="2.8"></a-text>
+  </a-entity>
 
-    <div class="connector" style="--ca:var(--conversion);--cb:var(--fidelizacion)"></div>
+  <a-entity id="layer-3-group" class="clickable funnel-layer" data-idx="3" position="0 0.6 0"
+    animation__float="property: position; to: 0 0.9 0; dur: 3400; easing: easeInOutSine; loop: true; dir: alternate">
+    <a-cylinder height="0.55" radius-top="0.92" radius-bottom="0.75" material="color: #001a0a; opacity: 0.85; transparent: true; shader: flat; side: double" class="clickable" data-idx="3"></a-cylinder>
+    <a-torus position="0 0.27 0" rotation="-90 0 0" radius="0.92" radius-tubular="0.02" material="color: #00e676; shader: flat"></a-torus>
+    <a-text value="GEM FIDELIZACION" align="center" color="#00e676" position="0 0.15 0.88" width="2.5"></a-text>
+  </a-entity>
 
-    <!-- FIDELIZACIÓN -->
-    <div class="layer layer-4" data-layer="3" onclick="activateLayer(3, event)">
-      <div class="layer-inner">
-        <div class="layer-icon">💎</div>
-        <div class="layer-title">FIDELIZACIÓN</div>
-        <div class="layer-metric">12 recurrentes · Tasa 40%</div>
-        <div class="layer-count" id="cnt-3">12</div>
-      </div>
-    </div>
+  <a-entity id="vr-info-panel" position="3.5 2.5 -1" visible="false">
+    <a-plane width="2.2" height="1.8" material="color: #020b18; opacity: 0.95; transparent: true; shader: flat"></a-plane>
+    <a-text id="vr-p-title" value="ETAPA" align="center" color="#00f5ff" position="0 0.7 0.01" width="2"></a-text>
+    <a-text id="vr-p-desc" value="Cargando..." align="center" color="white" position="0 0.2 0.01" width="1.8" wrap-count="25"></a-text>
+    <a-text id="vr-p-num" value="0" align="center" color="#00f5ff" position="0 -0.5 0.01" width="2"></a-text>
+  </a-entity>
+</a-scene>
 
-  </div><!-- /funnel-wrap -->
+<div id="overlay-2d">
+  <div class="hud-tl"><span class="hud-dot"></span>VR ACTIVO · FUNNEL 3D</div>
+  <div class="hud-tr">META QUEST<br>WEBXR v1.0</div>
+  <div class="hud-bl">APUNTA Y PRESIONA GATILLO</div>
+  <div class="hud-br">MARKETING EXPERIENCE</div>
 
-  <!-- INFO PANEL -->
   <div id="info-panel">
     <button class="panel-close" onclick="closePanel()">✕</button>
     <div class="panel-label">ETAPA DEL FUNNEL</div>
     <div class="panel-title" id="p-title">—</div>
     <div class="panel-desc" id="p-desc">—</div>
     <div class="panel-bar-wrap">
-      <div class="panel-bar-label">
-        <span>Tasa de conversión</span>
-        <span id="p-rate">—</span>
-      </div>
-      <div class="panel-bar-track">
-        <div class="panel-bar-fill" id="p-bar"></div>
-      </div>
+      <div class="panel-bar-label"><span>Tasa de conversión</span><span id="p-rate">—</span></div>
+      <div class="panel-bar-track"><div class="panel-bar-fill" id="p-bar"></div></div>
     </div>
     <div class="panel-stat">
-      <div class="panel-stat-num" id="p-num" style="color:var(--pc)">—</div>
+      <div class="panel-stat-num" id="p-num">—</div>
       <div class="panel-stat-label" id="p-sub">—</div>
     </div>
   </div>
+</div>
 
-</div><!-- /scene -->
+<button id="aframe-vr-btn" style="display:none"></button>
+<div id="vr-hint">APUNTA CON EL RAYO · PRESIONA GATILLO PARA EXPLORAR</div>
 
 <script>
-/* ── CURSOR ── */
-const cursor = document.getElementById('cursor');
-document.addEventListener('mousemove', e => {
-  cursor.style.left = e.clientX + 'px';
-  cursor.style.top  = e.clientY + 'px';
-});
-document.addEventListener('mousedown', () => cursor.classList.add('active'));
-document.addEventListener('mouseup',   () => cursor.classList.remove('active'));
-
-/* ── PARTICLES ── */
-const canvas = document.getElementById('particles');
-const ctx = canvas.getContext('2d');
-let W, H, pts = [];
-function resizeCanvas(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-function randColor() {
-  const colors = ['rgba(0,245,255,', 'rgba(123,47,255,', 'rgba(255,107,53,', 'rgba(0,230,118,'];
-  return colors[Math.floor(Math.random() * colors.length)];
-}
-
-for(let i=0;i<80;i++) pts.push({
-  x: Math.random()*1920, y: Math.random()*1080,
-  vx: (Math.random()-.5)*.4, vy: (Math.random()-.5)*.4,
-  r: Math.random()*1.5+.3,
-  c: randColor(), a: Math.random()*.5+.1
-});
-
-function drawParticles(){
-  ctx.clearRect(0,0,W,H);
-  pts.forEach(p=>{
-    p.x += p.vx; p.y += p.vy;
-    if(p.x<0) p.x=W; if(p.x>W) p.x=0;
-    if(p.y<0) p.y=H; if(p.y>H) p.y=0;
-    ctx.beginPath();
-    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
-    ctx.fillStyle = p.c + p.a + ')';
-    ctx.fill();
-  });
-  requestAnimationFrame(drawParticles);
-}
-drawParticles();
-
-/* ── LAYER DATA ── */
 const layerData = [
-  {
-    title: 'AWARENESS',
-    color: 'var(--awareness)',
-    desc: 'Primera exposición a tu marca. Usuarios que vieron un anuncio, post o video por primera vez.',
-    rate: '100%',
-    pct: 100,
-    num: '1,000',
-    sub: 'vistas totales\nen el período'
-  },
-  {
-    title: 'CONSIDERACIÓN',
-    color: 'var(--consideracion)',
-    desc: 'Usuarios que hicieron clic, visitaron la web o interactuaron con el contenido al menos 2 veces.',
-    rate: '32%',
-    pct: 32,
-    num: '320',
-    sub: 'visitantes activos\n(de 1,000 vistas)'
-  },
-  {
-    title: 'CONVERSIÓN',
-    color: 'var(--conversion)',
-    desc: 'Clientes que completaron una compra, registro o acción objetivo. El núcleo del embudo.',
-    rate: '9.4%',
-    pct: 9.4,
-    num: '30',
-    sub: 'ventas cerradas\n(de 320 visitantes)'
-  },
-  {
-    title: 'FIDELIZACIÓN',
-    color: 'var(--fidelizacion)',
-    desc: 'Compradores que volvieron a comprar al menos una vez. Son tu activo más valioso.',
-    rate: '40%',
-    pct: 40,
-    num: '12',
-    sub: 'clientes recurrentes\n(de 30 convertidos)'
-  }
+  { title:'AWARENESS',    color:'#00f5ff', desc:'Primera exposición a tu marca. Usuarios que vieron un anuncio o video.', rate:'100%', pct:100, num:'1,000', sub:'vistas totales' },
+  { title:'CONSIDERACIÓN',color:'#7b2fff', desc:'Usuarios que hicieron clic o visitaron la web activamente.', rate:'32%',  pct:32,  num:'320',   sub:'visitantes activos' },
+  { title:'CONVERSIÓN',   color:'#ff6b35', desc:'Clientes que completaron la compra o acción objetivo.', rate:'9.4%', pct:9.4, num:'30',    sub:'ventas cerradas' },
+  { title:'FIDELIZACIÓN', color:'#00e676', desc:'Compradores recurrentes que vuelven a elegir tu marca.', rate:'40%',  pct:40,  num:'12',    sub:'clientes leales' }
 ];
 
 let activeIdx = -1;
 
-function activateLayer(idx, e){
-  // ripple
-  const r = document.createElement('div');
-  r.className = 'ripple';
-  const colors = ['rgba(0,245,255,.4)','rgba(123,47,255,.4)','rgba(255,107,53,.4)','rgba(0,230,118,.4)'];
-  r.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;border:2px solid ${colors[idx]};`;
-  document.body.appendChild(r);
-  setTimeout(()=>r.remove(), 700);
+function enterVR() {
+  commonEntry();
+  setTimeout(() => {
+    const aBtn = document.getElementById('aframe-vr-btn');
+    if (aBtn) aBtn.click();
+  }, 600);
+}
 
-  // sparks on conversion
-  if(idx === 2) spawnSparks(e.clientX, e.clientY);
+function enterDesktop() { commonEntry(); }
 
-  document.querySelectorAll('.layer').forEach((l,i)=>{
-    l.classList.toggle('active', i===idx);
+function commonEntry() {
+  document.getElementById('entry-screen').style.display = 'none';
+  document.getElementById('vr-scene').style.display = 'block';
+  document.getElementById('overlay-2d').style.display = 'block';
+  document.getElementById('vr-hint').style.display = 'block';
+  document.getElementById('cursor').style.display = 'block';
+  spawnStars();
+  setupEvents();
+}
+
+function spawnStars() {
+  const stars = document.getElementById('stars');
+  for (let i = 0; i < 150; i++) {
+    const star = document.createElement('a-sphere');
+    star.setAttribute('position', `${(Math.random()-0.5)*50} ${Math.random()*20} ${-(Math.random()*30+5)}`);
+    star.setAttribute('radius', Math.random()*0.03);
+    star.setAttribute('material', 'color: #fff; shader: flat; opacity: 0.5');
+    stars.appendChild(star);
+  }
+}
+
+function setupEvents() {
+  document.querySelectorAll('.funnel-layer').forEach(el => {
+    el.addEventListener('click', (e) => {
+      const idx = parseInt(e.target.dataset.idx ?? e.currentTarget.dataset.idx);
+      activateLayer(idx);
+    });
   });
+}
+
+function activateLayer(idx) {
+  if (idx === activeIdx) return;
   activeIdx = idx;
-
   const d = layerData[idx];
-  const panel = document.getElementById('info-panel');
-  const bar = document.getElementById('p-bar');
 
+  // Panel 2D
+  const panel = document.getElementById('info-panel');
+  panel.style.display = 'block';
   document.getElementById('p-title').textContent = d.title;
   document.getElementById('p-title').style.color = d.color;
   document.getElementById('p-desc').textContent = d.desc;
@@ -602,92 +417,37 @@ function activateLayer(idx, e){
   document.getElementById('p-num').textContent = d.num;
   document.getElementById('p-num').style.color = d.color;
   document.getElementById('p-sub').textContent = d.sub;
-  bar.style.setProperty('--pc', d.color);
-  bar.style.background = d.color;
-  bar.style.boxShadow = `0 0 8px ${d.color}`;
-
+  document.getElementById('p-bar').style.width = d.pct + '%';
+  document.getElementById('p-bar').style.backgroundColor = d.color;
   panel.classList.add('visible');
-  // animate bar
-  bar.style.width = '0';
-  setTimeout(() => bar.style.width = d.pct + '%', 50);
 
-  // pulse funnel layer
-  const layerEl = document.querySelectorAll('.layer')[idx];
-  layerEl.style.transform = 'scaleX(1.05)';
-  setTimeout(() => layerEl.style.transform = '', 300);
+  // Panel VR 3D
+  const vrPanel = document.getElementById('vr-info-panel');
+  vrPanel.setAttribute('visible', 'true');
+  document.getElementById('vr-p-title').setAttribute('value', d.title);
+  document.getElementById('vr-p-title').setAttribute('color', d.color);
+  document.getElementById('vr-p-desc').setAttribute('value', d.desc);
+  document.getElementById('vr-p-num').setAttribute('value', d.num);
+  document.getElementById('vr-p-num').setAttribute('color', d.color);
 }
 
-function closePanel(){
-  document.getElementById('info-panel').classList.remove('visible');
-  document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+function closePanel() {
   activeIdx = -1;
+  document.getElementById('info-panel').classList.remove('visible');
+  document.getElementById('vr-info-panel').setAttribute('visible', 'false');
 }
 
-function spawnSparks(cx, cy){
-  for(let i=0;i<16;i++){
-    const s = document.createElement('div');
-    s.className = 'spark';
-    const angle = (Math.PI*2/16)*i;
-    const dist = 60 + Math.random()*80;
-    s.style.cssText = `
-      left:${cx}px; top:${cy}px;
-      background: var(--conversion);
-      box-shadow: 0 0 6px var(--conversion);
-      --dx: ${Math.cos(angle)*dist}px;
-      --dy: ${Math.sin(angle)*dist - 40}px;
-      --t: ${.4 + Math.random()*.5}s;
-    `;
-    document.body.appendChild(s);
-    setTimeout(()=>s.remove(), 900);
-  }
-}
+// Cursor Mouse
+document.addEventListener('mousemove', e => {
+  const c = document.getElementById('cursor');
+  c.style.left = e.clientX + 'px';
+  c.style.top = e.clientY + 'px';
+});
 
-/* ── LAUNCH AR ── */
-function launchAR(){
-  const scan = document.getElementById('scan-screen');
-  const scene = document.getElementById('scene');
-
-  // fake scan flash
-  scan.style.transition = 'opacity .4s';
-  scan.style.opacity = '0';
-  setTimeout(()=>{
-    scan.style.display = 'none';
-    scene.style.display = 'block';
-  }, 400);
-
-  // auto-highlight layers in sequence
-  setTimeout(() => flashSequence(), 2200);
-}
-
-let seqRunning = false;
-function flashSequence(){
-  if(seqRunning) return;
-  seqRunning = true;
-  const layers = document.querySelectorAll('.layer');
-  layers.forEach((l,i)=>{
-    setTimeout(()=>{
-      layers.forEach(x=>x.classList.remove('active'));
-      l.classList.add('active');
-      if(i === layers.length-1){
-        setTimeout(()=>{ l.classList.remove('active'); seqRunning=false; }, 600);
-      }
-    }, i*500);
-  });
-}
-
-/* ── FLOATING ANIMATION on funnel ── */
-setInterval(()=>{
-  const fw = document.getElementById('funnel-wrap');
-  if(fw) {
-    const t = Date.now()/1000;
-    fw.style.marginBottom = (Math.sin(t*.8)*5) + 'px';
-  }
-}, 30);
-
-/* ── KEYBOARD ── */
+// Teclado
 document.addEventListener('keydown', e => {
-  if(e.key >= '1' && e.key <= '4') activateLayer(+e.key-1, {clientX: window.innerWidth/2, clientY: window.innerHeight/2});
-  if(e.key === 'Escape') closePanel();
+  if (e.key >= '1' && e.key <= '4') activateLayer(e.key - 1);
+  if (e.key === 'Escape') closePanel();
 });
 </script>
 </body>
